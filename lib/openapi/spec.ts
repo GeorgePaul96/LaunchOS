@@ -80,6 +80,17 @@ export const openapiSpec = {
     "/campaigns/{id}/plan": { post: { summary: "Generate (or re-generate) the AI plan", parameters: [pathParam("id")], requestBody: jsonBody({ horizonDays: { type: "integer" } }, []), responses: resp() } },
     "/campaigns/{id}/approve": { post: { summary: "Approve plan → materialize draft posts", parameters: [pathParam("id")], responses: resp() } },
     "/campaigns/{id}/results": { get: { summary: "Campaign-scoped attribution report", parameters: [pathParam("id"), queryParam("model")], responses: resp() } },
+    "/shorts": { get: { summary: "Shorts Machine overview (settings, sources, clips); also advances the pipeline", responses: resp() } },
+    "/shorts/settings": {
+      get: { summary: "Get Shorts Machine settings", responses: resp() },
+      put: { summary: "Update Shorts Machine settings (partial)", requestBody: jsonBody({ gameName: { type: "string" }, clipSeconds: { type: "integer" }, autoApprove: { type: "boolean" } }, []), responses: resp() },
+    },
+    "/shorts/sources": { post: { summary: "Upload a gameplay video (raw body, x-filename header)", requestBody: { required: true, content: { "video/*": { schema: { type: "string", format: "binary" } } } }, responses: resp(202) } },
+    "/shorts/sources/{id}": { patch: { summary: "Retry or delete an uploaded video (and its clips)", parameters: [pathParam("id")], requestBody: jsonBody({ action: { type: "string", enum: ["retry", "delete"] } }, ["action"]), responses: resp() } },
+    "/shorts/clips/{id}": { patch: { summary: "Edit / approve / schedule / reject / post a clip", parameters: [pathParam("id")], requestBody: jsonBody({ action: { type: "string", enum: ["update", "approve", "unschedule", "reject", "post_now", "mark_posted", "retry"] }, hook: { type: "string" }, caption: { type: "string" }, scheduledFor: { type: "string", format: "date-time" } }, ["action"]), responses: resp() } },
+    "/shorts/clips/{id}/video": { get: { summary: "Stream the rendered 9:16 mp4 (Range supported; ?download=1)", parameters: [pathParam("id")], responses: resp() } },
+    "/shorts/clips/{id}/thumb": { get: { summary: "Clip thumbnail (jpeg)", parameters: [pathParam("id")], responses: resp() } },
+    "/shorts/tick": { post: { summary: "Internal heartbeat (x-shorts-token HMAC), not bearer", security: [], responses: resp() } },
     "/collect": {
       post: {
         summary: "Public pixel ingest (page/track/identify) — auth via body writeKey, not bearer",

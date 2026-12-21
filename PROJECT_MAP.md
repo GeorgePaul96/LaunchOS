@@ -27,6 +27,7 @@ LaunchOS-Spec.md launchos_schema.sql   large canonical references (read on deman
 |---|---|
 | `ai/` | AI gateway `run()`, provider seam (`mock`, `anthropic`), `router`, `pricing`, `budget` |
 | `viral/` | Viral Content Generator: `prompt.ts` (builder), `service.ts` (generate/list/choose) |
+| `shorts/` | Shorts Machine (gameplay → 9:16 shorts → schedule → post). File-backed in `.shorts/` (videos are big local files, not DB rows). `analyze.ts` motion+audio highlight scoring · `render.ts` ffmpeg filtergraph · `copy.ts` AI hooks/captions via gateway (template fallback) · `schedule.ts` slots · `publisher.ts` Upload-Post · `engine.ts` pipeline + `tick()` · `cron.ts` 60s heartbeat started from `instrumentation.ts` · `store.ts` JSON records |
 | `publishing/` | post + post_target lifecycle; enqueues `publish_post` jobs |
 | `channel/` | `ChannelProvider` interface + `MockChannelProvider` |
 | `jobs/` | durable queue: enqueue, claim (SKIP LOCKED), worker, backoff, DLQ |

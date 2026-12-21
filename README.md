@@ -90,6 +90,35 @@ Set `ANTHROPIC_API_KEY` to use real Claude calls (model `claude-opus-4-8`); with
 gateway runs on a deterministic mock. Per-org monthly AI spend is capped via
 `AI_BUDGET_CENTS_DEFAULT` (env) or `organizations.feature_flags.ai_budget_cents`.
 
+## Shorts Machine (gameplay → shorts on autopilot)
+
+Open **/shorts**. Drop gameplay videos on the page, or copy them into `.shorts/inbox/` (picked up
+automatically). For each video it:
+
+1. scores every second for action: visual motion (ffmpeg scene change) + audio energy + loudness spikes
+   (works for gameplay with no commentary);
+2. cuts the top N non-overlapping moments so the peak lands ~2s in (the hook window);
+3. writes a different hook, caption, hashtags and YouTube title per clip through the AI gateway (proven
+   hook templates when `ANTHROPIC_API_KEY` isn't set);
+4. renders 1080x1920 H.264: vertical framing (crop for phone footage, zoom + blurred fill for landscape),
+   hook burned in at the top, call-to-action card for the last 3s, loudness normalized to -14 LUFS,
+   optional watermark from `.shorts/brand/logo.png`;
+5. waits for your review (or auto-approves) and drips clips into your daily posting slots;
+6. posts them: **manual** mode flags clips as due (download + copy caption, then mark posted);
+   **Upload-Post** mode posts to TikTok / Reels / Shorts in one API call.
+
+ffmpeg comes from the `ffmpeg-static` npm package (no install needed). A heartbeat in `instrumentation.ts`
+calls `POST /api/v1/shorts/tick` every minute, so the inbox is processed and posts go out while
+`npm run dev` / `npm start` runs, even with no tab open.
+
+| Env var | Purpose |
+|---|---|
+| `UPLOAD_POST_API_KEY` | enables auto-posting via upload-post.com (connect accounts in their dashboard; set the profile name in Shorts settings) |
+| `FFMPEG_PATH` | use your own ffmpeg instead of the bundled one |
+| `SHORTS_DIR` | where videos/clips live (default `.shorts`) |
+| `SHORTS_FONT` | .ttf used for overlays (default Impact, then Arial Bold) |
+| `SHORTS_CRON=off` / `SHORTS_BASE_URL` | disable the heartbeat / point it at a non-default host:port |
+
 ## What this slice deliberately omits
 
 AI gateway / Viral Generator / Campaign Brain, real platform OAuth, Stripe billing, inbox/

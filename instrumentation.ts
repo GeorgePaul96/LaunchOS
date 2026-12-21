@@ -11,5 +11,7 @@ export async function register() {
       const { log } = await import("@/lib/log");
       log.info("worker_inline_mode", { reason: "PGlite dev — jobs drain in-request" });
     }
+    const { startShortsCron } = await import("@/lib/shorts/cron");
+    startShortsCron();
   }
 }

@@ -31,6 +31,7 @@ Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind · Drizzle ORM (pg-
 | Add/modify an API endpoint | `app/api/v1/posts/route.ts` (pattern) · [API_MAP.md](API_MAP.md) · `lib/request.ts` · `lib/openapi/spec.ts` |
 | Add a DB table / migration | [DATABASE.md](DATABASE.md) · `db/schema.ts` · migrations `0010`/`0011` · `test/helpers.ts` |
 | Add an AI feature | `lib/ai/gateway.ts` · `lib/viral/*` (worked example) · `lib/ai/router.ts` |
+| Shorts Machine (gameplay clipping) | `lib/shorts/engine.ts` · `lib/shorts/render.ts` · `app/(app)/shorts/page.tsx` · README "Shorts Machine" |
 | Publishing / channels | `lib/publishing/service.ts` · `lib/channel/*` · `lib/jobs/*` |
 | Attribution / journeys | `lib/attribution/*` · `lib/journey/*` |
 | SDK / MCP surface | `lib/sdk/client.ts` · `mcp/tools.ts` |

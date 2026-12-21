@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 const NAV = [
-  ["Dashboard", "/dashboard"], ["Compose", "/compose"], ["Content Studio", "/content-studio"],
+  ["Dashboard", "/dashboard"], ["Compose", "/compose"], ["Content Studio", "/content-studio"], ["Shorts Machine", "/shorts"],
   ["Campaigns", "/campaigns"],
   ["Calendar", "/calendar"], ["Analytics", "/analytics"], ["Connections", "/settings/connections"],
 ];

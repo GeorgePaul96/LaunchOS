@@ -55,3 +55,5 @@ tmp/
 # NOTE: intentionally NOT ignored (high-value, read on demand):
 #   LaunchOS-Spec.md, launchos_schema.sql  — large but canonical references
 #   docs/superpowers/**                     — historical specs/plans (design rationale)
+
+.shorts/

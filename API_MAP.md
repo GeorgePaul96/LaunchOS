@@ -24,6 +24,14 @@ Responses: success via `ok(body, status)`; errors via thrown `ApiError` → `toP
 | POST | `/api/v1/content/generate` | `content/generate` | generate scored variants (201) |
 | GET | `/api/v1/content/generations` | `content/generations` | list generations + variants |
 | POST | `/api/v1/content/variants/{id}/choose` | `content/variants/[id]/choose` | mark a variant chosen |
+| GET | `/api/v1/shorts` | `shorts` | Shorts Machine overview (settings, sources, clips); polling it also advances the pipeline |
+| GET/PUT | `/api/v1/shorts/settings` | `shorts/settings` | get / update Shorts settings (file-backed, `.shorts/settings.json`) |
+| POST | `/api/v1/shorts/sources` | `shorts/sources` | upload a gameplay video as the **raw body** + `x-filename` (202); excluded from middleware so big files stream |
+| PATCH | `/api/v1/shorts/sources/{id}` | `shorts/sources/[id]` | retry / delete a video and its clips |
+| PATCH | `/api/v1/shorts/clips/{id}` | `shorts/clips/[id]` | update (hook edit re-renders) / approve / unschedule / reject / post_now / mark_posted / retry |
+| GET | `/api/v1/shorts/clips/{id}/video` | `shorts/clips/[id]/video` | stream the 9:16 mp4 (Range; `?download=1`) |
+| GET | `/api/v1/shorts/clips/{id}/thumb` | `shorts/clips/[id]/thumb` | clip thumbnail |
+| POST | `/api/v1/shorts/tick` | `shorts/tick` | internal heartbeat; auth = `x-shorts-token` (HMAC of SESSION_SECRET), not bearer |
 | GET/POST | `/api/v1/campaigns` | `campaigns` | list / create a campaign (201) |
 | GET | `/api/v1/campaigns/{id}` | `campaigns/[id]` | get campaign + assets |
 | POST | `/api/v1/campaigns/{id}/plan` | `campaigns/[id]/plan` | generate (or re-generate) the AI plan |

@@ -12,4 +12,5 @@ export function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: "/api/:path*" };
+// Shorts uploads are excluded: middleware would buffer (and cap) multi-GB video bodies.
+export const config = { matcher: "/api/((?!v1/shorts/sources$).*)" };
