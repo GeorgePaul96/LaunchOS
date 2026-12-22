@@ -7,7 +7,12 @@ export function nextFreeSlot(times: string[], taken: string[], now: Date = new D
     .map((m) => [Number(m[1]), Number(m[2])] as const)
     .filter(([h, m]) => h < 24 && m < 60)
     .sort((a, b) => a[0] * 60 + a[1] - (b[0] * 60 + b[1]));
-  if (parsed.length === 0) return new Date(now.getTime() + minLeadMs);
+  if (parsed.length === 0) {
+    // No posting times set: go out soon, but keep clips an hour apart.
+    let t = now.getTime() + minLeadMs;
+    for (const x of taken.map((v) => new Date(v).getTime()).sort((a, b) => a - b)) if (Math.abs(t - x) < 3600_000) t = x + 3600_000;
+    return new Date(t);
+  }
   const takenSet = new Set(taken.map((t) => new Date(t).getTime()));
   for (let day = 0; day < 365; day++) {
     for (const [h, m] of parsed) {

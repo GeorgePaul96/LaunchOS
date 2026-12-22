@@ -75,6 +75,15 @@ export interface SourceRecord {
 
 export type ClipStatus = "rendering" | "review" | "scheduled" | "due" | "posting" | "posted" | "failed" | "rejected";
 export interface PlatformResult { ok: boolean; url?: string; error?: string }
+// One upload to Upload-Post. Saved before sending so it can be looked up after a crash.
+export interface PostAttempt {
+  requestId: string;        // also the Idempotency-Key
+  platforms: Platform[];
+  startedAt: string;
+  checkedAt: string | null;
+  resend: boolean;          // user asked to retry: resend if Upload-Post doesn't know this request
+  unconfirmed: boolean;     // gave up waiting; the post may or may not be live
+}
 export interface ClipRecord {
   id: string;
   sourceId: string;
@@ -93,6 +102,8 @@ export interface ClipRecord {
   thumb: string | null;
   results: Partial<Record<Platform, PlatformResult>>;
   error: string | null;
+  note?: string | null;     // e.g. why the slot changed
+  attempt?: PostAttempt | null;
   createdAt: string;
   postedAt: string | null;
 }

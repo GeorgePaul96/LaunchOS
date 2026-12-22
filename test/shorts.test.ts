@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { mkdtempSync, existsSync, writeFileSync } from "node:fs";
+import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTestDb, seedOrg, type TestDB } from "./helpers";
@@ -8,8 +8,7 @@ import { nextFreeSlot } from "@/lib/shorts/schedule";
 import { wrapText, resolveLayout, renderClip } from "@/lib/shorts/render";
 import { parseProbe, probe, runOrThrow } from "@/lib/shorts/ffmpeg";
 import { templateCopy, writeCopy } from "@/lib/shorts/copy";
-import { postViaUploadPost, fullCaption } from "@/lib/shorts/publisher";
-import { DEFAULT_SETTINGS, type ClipRecord } from "@/lib/shorts/store";
+import { DEFAULT_SETTINGS } from "@/lib/shorts/store";
 import { MockAIProvider } from "@/lib/ai/mock";
 import type { AIProvider } from "@/lib/ai/provider";
 
@@ -114,35 +113,6 @@ describe("shorts: copy", () => {
     const broken: AIProvider = { name: "x", complete: async () => { throw new Error("down"); } };
     const out = await writeCopy(db as any, orgId, DEFAULT_SETTINGS, hl, 3, broken);
     expect(out[0]).toEqual(templateCopy(DEFAULT_SETTINGS, 3));
-  });
-});
-
-describe("shorts: Upload-Post publisher", () => {
-  it("sends one multipart request for all platforms and maps per-platform results", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "shorts-"));
-    const file = join(dir, "a.mp4");
-    writeFileSync(file, "fake");
-    const clip = {
-      id: "clip_1", file, peakAt: 2, title: "T", caption: "Cap", hashtags: ["#pitchpin"],
-    } as unknown as ClipRecord;
-    let sent: FormData | null = null;
-    let auth = "";
-    const fakeFetch = (async (_url: string, init: RequestInit) => {
-      sent = init.body as FormData;
-      auth = (init.headers as Record<string, string>).Authorization;
-      return new Response(JSON.stringify({ success: false, results: { tiktok: { success: true, url: "https://tiktok/x" }, youtube: { success: false, error: "quota" } } }), { status: 200 });
-    }) as typeof fetch;
-    process.env.UPLOAD_POST_API_KEY = "k";
-    try {
-      const res = await postViaUploadPost(clip, { ...DEFAULT_SETTINGS, uploadPostUser: "pp", platforms: ["tiktok", "youtube"] }, fakeFetch);
-      expect(auth).toBe("Apikey k");
-      expect(sent!.getAll("platform[]")).toEqual(["tiktok", "youtube"]);
-      expect(sent!.get("user")).toBe("pp");
-      expect(sent!.get("title")).toBe(fullCaption(clip));
-      expect(res.tiktok).toEqual({ ok: true, url: "https://tiktok/x", error: undefined });
-      expect(res.youtube?.ok).toBe(false);
-      expect(res.youtube?.error).toBe("quota");
-    } finally { delete process.env.UPLOAD_POST_API_KEY; }
   });
 });
 

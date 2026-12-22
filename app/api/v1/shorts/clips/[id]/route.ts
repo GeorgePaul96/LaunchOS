@@ -2,7 +2,8 @@ import { z } from "zod";
 import { requireContext, ok } from "@/lib/request";
 import { ApiError, toProblemResponse } from "@/lib/errors";
 import { getClip, updateClip } from "@/lib/shorts/store";
-import { approveClip, rerender, tick } from "@/lib/shorts/engine";
+import { rerender, tick } from "@/lib/shorts/engine";
+import { approveClip, retryPost } from "@/lib/shorts/posting";
 import { publicClip } from "@/lib/shorts/publisher";
 
 const Body = z.object({
@@ -38,13 +39,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         break;
       }
       case "approve": approveClip(id, b.scheduledFor ? new Date(b.scheduledFor) : undefined); break;
-      case "unschedule": updateClip(id, { status: "review", scheduledFor: null }); break;
+      case "unschedule": updateClip(id, { status: "review", scheduledFor: null, note: null }); break;
       case "reject": updateClip(id, { status: "rejected", scheduledFor: null }); break;
       case "post_now": approveClip(id, new Date()); await tick(); break;
-      case "mark_posted": updateClip(id, { status: "posted", postedAt: new Date().toISOString(), error: null }); break;
+      case "mark_posted": updateClip(id, { status: "posted", postedAt: new Date().toISOString(), error: null, note: null, attempt: null }); break;
       case "retry":
         if (!clip.file) rerender(id);
-        else approveClip(id, new Date());
+        else { retryPost(id); await tick(); }
         break;
     }
     return ok({ clip: publicClip(getClip(id)!) });

@@ -105,7 +105,10 @@ automatically). For each video it:
    optional watermark from `.shorts/brand/logo.png`;
 5. waits for your review (or auto-approves) and drips clips into your daily posting slots;
 6. posts them: **manual** mode flags clips as due (download + copy caption, then mark posted);
-   **Upload-Post** mode posts to TikTok / Reels / Shorts in one API call.
+   **Upload-Post** mode posts to TikTok / Reels / Shorts in one API call. A clip is "posted"
+   only once every platform confirms; Retry sends only the platforms that failed; an interrupted upload is
+   looked up again (never blindly resent); clips whose slot passed while the app was closed move to the next
+   free slots.
 
 ffmpeg comes from the `ffmpeg-static` npm package (no install needed). A heartbeat in `instrumentation.ts`
 calls `POST /api/v1/shorts/tick` every minute, so the inbox is processed and posts go out while

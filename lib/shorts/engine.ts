@@ -8,9 +8,8 @@ import { log } from "@/lib/log";
 import { extractSignals, pickHighlights, scoreSeconds } from "./analyze";
 import { templateCopy, writeCopy } from "./copy";
 import { probe } from "./ffmpeg";
-import { postViaUploadPost } from "./publisher";
+import { approveClip, isPosting, postDue } from "./posting";
 import { renderClip } from "./render";
-import { nextFreeSlot } from "./schedule";
 import {
   DIRS, clipDir, createSource, ensureDirs, getClip, getSettings, getSource, listClips, listSources,
   newId, saveClip, sourceDir, updateClip, updateSource, type ClipRecord,
@@ -18,12 +17,12 @@ import {
 
 export const VIDEO_EXT = new Set([".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"]);
 
-type Busy = { processing: string | null; posting: boolean };
+type Busy = { processing: string | null; rerendering: Set<string> };
 const g = globalThis as unknown as { __shortsBusy?: Busy };
-const busy: Busy = (g.__shortsBusy ??= { processing: null, posting: false });
+const busy: Busy = (g.__shortsBusy ??= { processing: null, rerendering: new Set() });
 
 export function status() {
-  return { processing: busy.processing, posting: busy.posting };
+  return { processing: busy.processing, posting: isPosting() };
 }
 
 // ---- ingest
@@ -111,49 +110,19 @@ export async function renderOne(clipId: string): Promise<ClipRecord> {
     });
     return updateClip(clipId, { status: clip.status === "rendering" ? "review" : clip.status, file: output, thumb, error: null });
   } catch (e) {
-    return updateClip(clipId, { status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 1000) });
+    return updateClip(clipId, { status: "failed", file: null, error: (e instanceof Error ? e.message : String(e)).slice(0, 1000) });
   }
 }
 
 // Re-render with an edited hook. Runs in the background so the UI stays responsive.
 export function rerender(clipId: string): void {
   const prev = getClip(clipId)?.status;
+  busy.rerendering.add(clipId);
   updateClip(clipId, { status: "rendering" });
   void renderOne(clipId).then((c) => {
     if (c.status !== "failed") updateClip(clipId, { status: prev && prev !== "rendering" && prev !== "failed" ? prev : "review" });
-  });
-}
-
-// ---- scheduling
-export function approveClip(clipId: string, at?: Date): ClipRecord {
-  const s = getSettings();
-  const taken = listClips().filter((c) => c.scheduledFor && ["scheduled", "due", "posting"].includes(c.status)).map((c) => c.scheduledFor!);
-  const when = at ?? nextFreeSlot(s.postTimes, taken);
-  return updateClip(clipId, { status: "scheduled", scheduledFor: when.toISOString(), error: null });
-}
-
-async function postDue(): Promise<void> {
-  if (busy.posting) return;
-  busy.posting = true;
-  try {
-    const s = getSettings();
-    const now = Date.now();
-    const due = listClips().filter((c) => c.status === "scheduled" && c.scheduledFor && new Date(c.scheduledFor).getTime() <= now);
-    for (const c of due) {
-      if (s.publisher !== "uploadpost") { updateClip(c.id, { status: "due" }); continue; }
-      updateClip(c.id, { status: "posting" });
-      try {
-        const results = await postViaUploadPost(c, s);
-        const allOk = Object.values(results).every((r) => r?.ok);
-        updateClip(c.id, {
-          status: allOk ? "posted" : "failed", results, postedAt: allOk ? new Date().toISOString() : null,
-          error: allOk ? null : Object.entries(results).filter(([, r]) => !r?.ok).map(([p, r]) => `${p}: ${r?.error}`).join("; "),
-        });
-      } catch (e) {
-        updateClip(c.id, { status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 500) });
-      }
-    }
-  } finally { busy.posting = false; }
+  }).catch((e) => log.error("shorts_rerender_failed", { clipId, error: String(e) }))
+    .finally(() => busy.rerendering.delete(clipId));
 }
 
 // ---- the heartbeat (called by the cron pinger every minute and whenever the dashboard polls)
@@ -165,7 +134,9 @@ export async function tick(): Promise<void> {
     for (const src of listSources()) {
       if (src.status === "analyzing" || src.status === "rendering") updateSource(src.id, { status: "queued", progress: "" });
     }
-    for (const c of listClips()) if (c.status === "rendering" && !c.file) updateClip(c.id, { status: "failed", error: "Interrupted; re-render it" });
+    for (const c of listClips()) {
+      if (c.status === "rendering" && !busy.rerendering.has(c.id)) updateClip(c.id, { status: "failed", file: null, error: "Rendering was interrupted. Retry to render it again" });
+    }
     const next = listSources().reverse().find((x) => x.status === "queued");
     if (next) {
       busy.processing = next.id;

@@ -11,7 +11,7 @@ interface Settings {
 interface Source { id: string; name: string; duration: number | null; status: string; progress: string; error: string | null; clipIds: string[]; createdAt: string }
 interface Clip {
   id: string; sourceId: string; start: number; end: number; score: number; hook: string; title: string; caption: string;
-  hashtags: string[]; status: string; scheduledFor: string | null; error: string | null; hasVideo: boolean; hasThumb: boolean;
+  hashtags: string[]; status: string; scheduledFor: string | null; error: string | null; note?: string | null; unconfirmed: boolean; hasVideo: boolean; hasThumb: boolean;
   fullCaption: string; postedAt: string | null; results: Partial<Record<Platform, { ok: boolean; url?: string; error?: string }>>;
 }
 interface Overview { settings: Settings; sources: Source[]; clips: Clip[]; status: { processing: string | null; posting: boolean }; uploadPostConfigured: boolean; inboxPath: string }
@@ -270,7 +270,18 @@ function ClipCard({ clip: c, onAct }: { clip: Clip; onAct: (b: Record<string, un
         {c.status === "posted" && (
           <p className="text-xs text-green-700">
             Posted {fmtWhen(c.postedAt)}{" "}
-            {Object.entries(c.results).map(([p, r]) => r?.url ? <a key={p} href={r.url} target="_blank" rel="noreferrer" className="ml-1 underline">{p}</a> : null)}
+            {Object.entries(c.results).map(([p, r]) => r?.ok && r.url ? <a key={p} href={r.url} target="_blank" rel="noreferrer" className="ml-1 underline">{p}</a> : null)}
+          </p>
+        )}
+
+        {c.note && <p className="rounded bg-amber-50 p-2 text-xs text-amber-800">{c.note}</p>}
+        {c.status === "posting" && <p className="text-xs text-neutral-600">Sent. Waiting for each platform to confirm…</p>}
+        {c.status !== "posted" && Object.entries(c.results).some(([, r]) => r?.ok) && (
+          <p className="text-xs text-green-700">
+            Already live, won&apos;t be posted again:{" "}
+            {Object.entries(c.results).filter(([, r]) => r?.ok).map(([p, r]) => r?.url
+              ? <a key={p} href={r.url} target="_blank" rel="noreferrer" className="mr-2 underline">{p}</a>
+              : <span key={p} className="mr-2">{p}</span>)}
           </p>
         )}
 
@@ -285,7 +296,8 @@ function ClipCard({ clip: c, onAct }: { clip: Clip; onAct: (b: Record<string, un
             <Btn disabled={busy} onClick={() => run({ action: "unschedule" })}>Unschedule</Btn>
           </>}
           {c.status === "due" && <Btn primary disabled={busy} onClick={() => run({ action: "mark_posted" })}>Mark posted</Btn>}
-          {c.status === "failed" && <Btn primary disabled={busy} onClick={() => run({ action: "retry" })}>Retry</Btn>}
+          {c.status === "failed" && <Btn primary disabled={busy} onClick={() => run({ action: "retry" })}>{Object.values(c.results).some((r) => r?.ok) ? "Retry failed only" : "Retry"}</Btn>}
+          {c.status === "failed" && c.hasVideo && <Btn disabled={busy} onClick={() => run({ action: "mark_posted" })}>Mark posted</Btn>}
           {c.status === "rejected" && <Btn disabled={busy} onClick={() => run({ action: "unschedule" })}>Restore</Btn>}
           {c.hasVideo && c.status !== "rendering" && <a href={`/api/v1/shorts/clips/${c.id}/video?download=1`} className="rounded border px-3 py-1.5 text-sm hover:bg-neutral-50">Download</a>}
           <Btn onClick={async () => { await navigator.clipboard.writeText(c.fullCaption); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
